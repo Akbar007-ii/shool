@@ -1,0 +1,119 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Classroom {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  students  Student[]
+  lessons   Lesson[]
+  schedules Schedule[]
+}
+
+model Student {
+  id        Int    @id @default(autoincrement())
+  firstName String
+  lastName  String
+
+  classroomId Int
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+
+  grades Grade[]
+}
+
+// Биринчи кайталанган Grade'дин ордуна жок болуп жаткан Subject моделин койдук:
+model Subject {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  teachers  TeacherSubject[]
+  grades    Grade[]
+  lessons   Lesson[]
+  schedules Schedule[]
+}
+
+model Teacher {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+  role     String @default("teacher")
+
+  grades    Grade[]
+  lessons   Lesson[]
+  schedules Schedule[]
+  subjects  TeacherSubject[]
+}
+
+model TeacherSubject {
+  id Int @id @default(autoincrement())
+
+  teacherId Int
+  subjectId Int
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, subjectId])
+}
+
+model Lesson {
+  id       Int      @id @default(autoincrement())
+  date     DateTime
+  topic    String
+  homework String?
+  quarter  Int
+
+  classroomId Int
+  subjectId   Int
+  teacherId   Int
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher   Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  grades Grade[]
+}
+
+// Бир гана туураланган Grade модели калды:
+model Grade {
+  id        Int      @id @default(autoincrement())
+  value     String   // "5", "4", "н" деп жазганга ыңгайлуу болуш үчүн String кылдык
+  quarter   Int      @default(1) // Кайсы чейрек экенин билүү үчүн
+  createdAt DateTime @default(now())
+
+  studentId Int
+  teacherId Int
+  subjectId Int
+  lessonId  Int
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+model Schedule {
+  id Int @id @default(autoincrement())
+
+  day       String
+  startTime String
+  endTime   String
+  room      String
+
+  topic    String?
+  homework String?
+
+  classroomId Int
+  subjectId   Int
+  teacherId   Int
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher   Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
